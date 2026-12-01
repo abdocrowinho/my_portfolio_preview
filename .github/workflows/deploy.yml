@@ -1,0 +1,29 @@
+name: Deploy preview site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch built site
+        run: git clone --depth 1 --branch preview-build https://github.com/abdocrowinho/my_portfolio.git site
+      - name: Fix base href
+        run: |
+          cd site
+          sed -i 's|<base href="/my_portfolio/">|<base href="/my_portfolio_preview/">|' index.html
+          touch .nojekyll
+          rm -rf .git
+      - name: Publish to gh-pages
+        run: |
+          cd site
+          git init -b gh-pages
+          git config user.email "actions@github.com"
+          git config user.name "github-actions[bot]"
+          git add -A
+          git commit -m "Deploy preview build"
+          ORIGIN="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/abdocrowinho/my_portfolio_preview.git"
+          git push -f "$ORIGIN" gh-pages
